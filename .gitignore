@@ -4,6 +4,7 @@ __pycache__/
 .env
 /Herb_Recommendation_2026/
 /anchor/
+/replay_inputs/
 *.npz
 *.npy
 *.pt
