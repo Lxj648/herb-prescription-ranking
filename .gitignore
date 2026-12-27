@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+/Herb_Recommendation_2026/
+/V16_exact/
+*.npz
+*.npy
+*.pt
+*.pth
+*.csv
+*.zip
+/v21_work/splits.json
