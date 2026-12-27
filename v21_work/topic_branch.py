@@ -1,18 +1,18 @@
 """Prescription-level latent mixture: learn herb topics from individual formulas, then infer from symptoms."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2';os.environ['OMP_NUM_THREADS']='2'
-import sys,time,argparse
+import argparse
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
 from scipy.special import softmax
-from scipy.sparse import csr_matrix
 from collections import Counter
 S,H=390,805
 OUT=Path(__file__).resolve().parent
 def normmax(a):return a/np.maximum(a.max(1,keepdims=True),1e-9)
-def run(k):
- tr=src[k];ids=queries[k];rng=np.random.default_rng(202012)
+def run(k,training_ids=None,query_ids=None):
+ tr=src[k] if training_ids is None else training_ids
+ ids=queries[k] if query_ids is None else query_ids
+ rng=np.random.default_rng(202012)
  hist=defaultdict(set)
  for u in tr:hist[f[u]].add(y[u])
  pats=list(hist);qs=list(dict.fromkeys(f[u] for u in ids));qmap={p:i for i,p in enumerate(qs)};pmap={p:i for i,p in enumerate(pats)}

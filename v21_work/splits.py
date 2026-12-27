@@ -1,9 +1,8 @@
 """Reproducible label-family isolation. Every validation formula is below max Jaccard threshold to every retained train formula."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2'
-import sys,json
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
 from scipy.sparse import csr_matrix
 OUT=Path(__file__).resolve().parent

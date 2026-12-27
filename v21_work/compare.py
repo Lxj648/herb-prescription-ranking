@@ -1,13 +1,23 @@
-"""Fit the V20 independent networks afresh on purged folds, not cached original folds."""
-import sys,json,argparse
+"""Train the graph and topic branches on prescription-family holdout folds."""
+import argparse
+import json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v20_work'));import train,topics
-OUT=Path(__file__).resolve().parent
-train.OUT=OUT/'gnn';train.OUT.mkdir(exist_ok=True);topics.OUT=OUT
-spl=json.load(open(OUT/'splits.json'))
-a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=list(spl));args=a.parse_args()
-for k in args.keys:
- for mod in [train,topics]:
-  mod.src[k]=spl[k]['train'];mod.queries[k]=spl[k]['valid']
- train.run(k,36);(train.OUT/f'{k}.npz').rename(OUT/f'gnn_{k}.npz') # robust writes same path, avoid race? train writes temp same name
- topics.run(k)
+
+import graph_branch
+import topic_branch
+
+
+def main():
+    path = Path(__file__).with_name('splits.json')
+    splits = json.loads(path.read_text(encoding='utf-8'))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--keys', nargs='+', choices=list(splits), default=list(splits))
+    args = parser.parse_args()
+    for key in args.keys:
+        split = splits[key]
+        graph_branch.run(key, 36, split['train'], split['valid'])
+        topic_branch.run(key, split['train'], split['valid'])
+
+
+if __name__ == '__main__':
+    main()

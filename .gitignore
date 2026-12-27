@@ -3,7 +3,7 @@ __pycache__/
 .venv/
 .env
 /Herb_Recommendation_2026/
-/V16_exact/
+/anchor/
 *.npz
 *.npy
 *.pt

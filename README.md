@@ -4,11 +4,11 @@
 
 ## 目录
 
-- `v21_work/` 是最终方法和验证入口。`splits.py` 构建家族压力测试，`robust.py`、`bag.py`、`propensity.py` 拟合统计分支，`evaluate.py`、`evaluate_prop.py` 选择完整候选方案，`consensus.py` 实现最终融合。
-- `v17_work/`、`v19_work/`、`v20_work/` 是压缩包提供的历史兼容模块，保留文件来源及原逻辑。
+- `v21_work/` 集中存放最终模型。`robust.py`、`bag.py`、`propensity.py` 实现处方家族和目标域校正，`graph_branch.py`、`topic_branch.py` 提供图与主题分数，`consensus.py` 实现最终融合。
+- `v21_work/common.py` 读取课程数据并构建验证划分，`anchor.py` 直接读取冻结的 Top-36 锚点并恢复跨划分去重口径。`evaluate.py` 和 `evaluate_prop.py` 评估完整候选。
 - `reproduce_consensus.py` 从保存的锚点与两个已选分支预测重建共识提交，仅依赖 Python 标准库。
 
-仓库收录源码和非逐例的聚合验证指标。课程数据、BGE 特征、历史分数缓存、逐例拆分名单和提交 CSV 由有权限的使用者从原渠道准备。历史兼容模块及课程资产的权利归原权利人，原资料未附可供本仓库统一授予的再许可文本。`v21_work/README.md` 保存开发当时的说明，其中 V21 线上状态早于最终平台回传。
+仓库收录源码和聚合验证指标。课程数据、BGE 特征、锚点缓存、逐例拆分名单和提交 CSV 由有权限的使用者从原渠道准备。图、主题和数据处理模块沿用原项目实现，按其在最终方案中的职责归档。
 
 ## 复算最终提交
 
@@ -20,12 +20,11 @@ python reproduce_consensus.py --anchor path/to/v10/submission.csv --branches-zip
 
 ## 重新训练和验证
 
-建议沿用开发环境 Python 3.12、NumPy 2.3.5、SciPy 1.17.0 和 scikit-learn 1.8.0，图分支另需 PyTorch。目录名和训练顺序见 `v21_work/README.md`。需要课程数据目录 `Herb_Recommendation_2026/`，其中包含 `data/` 与 `features/`，还需要独立取得 `V16_exact/` 的历史资产。可参考以下执行顺序：
+建议沿用 Python 3.12、NumPy 2.3.5、SciPy 1.17.0 和 scikit-learn 1.8.0。将课程数据与向量放在 `Herb_Recommendation_2026/data/` 和 `Herb_Recommendation_2026/features/`。将 0.192485 锚点复现包中的 `cache/`、`reference/split.json` 放到 `anchor/` 下，保留其相对路径。也可以通过 `HERB_DATA_ROOT` 和 `HERB_ANCHOR_ROOT` 指向已有目录。
 
 ```text
-python v17_work/experiment.py
-python v20_work/train.py --epochs 36
-python v20_work/topics.py
+python v21_work/graph_branch.py --epochs 36
+python v21_work/topic_branch.py
 python v21_work/splits.py
 python v21_work/compare.py
 python v21_work/robust.py
@@ -37,4 +36,4 @@ python v21_work/evaluate_prop.py
 python v21_work/consensus.py
 ```
 
-完整训练依赖历史缓存及检查点，参考包未携带所有上游资产。新增家族隔离划分是合成压力测试，不能直接替代平台评测。模型以课程数据做排序评估，不提供临床用药建议。
+这些命令重训 V21 分支并复用冻结锚点。历史主排序从原始数据完整重训仍依赖其上游资产。新增家族隔离划分用于压力测试。模型以课程数据做排序评估，不提供临床用药建议。

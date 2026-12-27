@@ -1,9 +1,8 @@
 """Latent prescription-family prior shift: symptom-only target EM, hierarchical expected F1."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2';os.environ['OMP_NUM_THREADS']='2'
-import sys,time,argparse,json
+import time,argparse,json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
 from collections import Counter
 from scipy.special import softmax

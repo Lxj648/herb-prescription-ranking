@@ -1,9 +1,7 @@
 """Compute similarity strata for existing cached V10 validation predictions."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2'
-import sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
 from scipy.sparse import csr_matrix
 OUT=Path(__file__).resolve().parent

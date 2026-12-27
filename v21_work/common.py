@@ -1,10 +1,11 @@
-"""Official-data-only utilities for independent graph models; optional historical split metadata."""
+"""Shared course data, feature helpers, and validation splits for V21."""
 import os,csv,json
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 DATA=Path(os.environ.get('HERB_DATA_ROOT',ROOT/'Herb_Recommendation_2026'))
+ANCHOR_ROOT=Path(os.environ.get('HERB_ANCHOR_ROOT',ROOT/'anchor'))
 f={int(r['user_id']):tuple(sorted(json.loads(r['symptom_ids']))) for r in csv.DictReader(open(DATA/'data/user_features.csv',encoding='utf-8-sig'))}
 yy=defaultdict(set)
 for r in csv.DictReader(open(DATA/'data/train_interactions.csv',encoding='utf-8-sig')):yy[int(r['user_id'])].add(int(r['item_id']))
@@ -25,7 +26,7 @@ tail=ordered[len(ordered)*88//100:];excluded={y[u] for u in tail};forward=[u for
 cal,calv=group_folds(forward,(.86,.14),9471)
 src={'grouped':fit,'block':blockfit,'audit':fit,'forward':forward,'calibration':cal,'test':ordered}
 queries={'grouped':select,'block':block,'audit':audit,'forward':tail,'calibration':calv,'test':sorted(set(f)-set(y))}
-special=ROOT/'V16_exact/cache/result_validation_v2/split.json'
+special=ANCHOR_ROOT/'reference/split.json'
 if special.is_file():
  spl=json.load(open(special));src.update(matched=spl['train'],reserved7=spl['train']);queries.update(matched=spl['holdout'],reserved7=spl['reserved_unused'])
 KEYS=['grouped','block','audit','forward','calibration','matched','reserved7','test']

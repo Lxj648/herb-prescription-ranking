@@ -1,29 +1,26 @@
 """Fixed procedure: family0/1 + cached grouped/block for selection, family2/3 and five cached folds for checks."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2'
-import sys,json,csv,hashlib
+import json,csv,hashlib
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
+from anchor import load_anchor
 OUT=Path(__file__).resolve().parent
 def top(a,k=5):return np.argsort(-a,axis=1,kind='stable')[:,:k].copy()
 def load(k,old=False):
  a=dict(np.load(OUT/f'{k}.npz'));g=dict(np.load(OUT/f'bag_{k}.npz'))
  ids=a.pop('ids');assert np.array_equal(ids,g.pop('ids'));a.update(g)
- if old:
-  gn=np.load(ROOT/'v20_work'/f'{k}.npz');to=np.load(ROOT/'v20_work'/f'topic_{k}.npz')
- else:
-  gn=np.load(OUT/f'gnn_{k}.npz');to=np.load(OUT/f'topic_{k}.npz')
- assert np.array_equal(ids,gn['ids']) and np.array_equal(ids,to['ids'])
- a['v20']=.5*gn['mix']+.5*to['topicmix']
- a['ensemble']=(a['v20']+a['bagmix']+a['mix'])/3
- a['robustensemble']=(a['robust']+a['stable']+a['v20'])/3
+ with np.load(OUT/f'gnn_{k}.npz',allow_pickle=False) as gn, np.load(OUT/f'topic_{k}.npz',allow_pickle=False) as to:
+  assert np.array_equal(ids,gn['ids']) and np.array_equal(ids,to['ids'])
+  a['graph_topic']=.5*gn['mix']+.5*to['topicmix']
+ a['ensemble']=(a['graph_topic']+a['bagmix']+a['mix'])/3
+ a['robustensemble']=(a['robust']+a['stable']+a['graph_topic'])/3
  Z=np.zeros((len(ids),805),np.float32)
  if k!='test':
   for i,u in enumerate(ids):Z[i,list(y[u])]=2/(5+len(y[u]))
  r=np.arange(len(ids))[:,None];data={'ids':ids,'a':a,'Z':Z,'r':r}
  if old:
-  d=dict(np.load(ROOT/'v17_work'/f'{k}.npz'));assert np.array_equal(ids,d['ids'])
+  d=load_anchor(k);assert np.array_equal(ids,d['ids'])
   base=d['base'].copy();ix=d['idx'];p=d['pilot'];sel=(ix[:,:,None]==p[:,None,:]).any(2)
   base+=sel*np.maximum(np.where(~sel,base,-10).max(1,keepdims=True)-np.where(sel,base,10).min(1,keepdims=True)+1e-6,0)
   bf=np.zeros_like(Z);bf[r,ix]=base
@@ -42,8 +39,8 @@ def predict(d,m,alpha,s):
 def summary(d,p):
  delta=score(d,p)-d['oldscore'];keep=d['keep'];hard=keep&(d['jac']<.60)
  return [float(delta[keep].mean()),float(delta[hard].mean()),int((np.sort(p)!=np.sort(d['pilot'])).any(1).sum())]
-def main(methods=None,tag="v21"):
- family=['family0','family1','family2','family3'];F={k:load(k) for k in family};D={k:load(k,True) for k in KEYS}
+def main(methods=None,tag="v21",loader=load):
+ family=['family0','family1','family2','family3'];F={k:loader(k) for k in family};D={k:loader(k,True) for k in KEYS}
  diag={}
  for k,d in F.items():
   diag[k]={m:float(score(d,top(v)).mean()) for m,v in d['a'].items()}

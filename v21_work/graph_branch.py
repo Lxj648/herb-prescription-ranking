@@ -1,9 +1,8 @@
 """Trainable relational graph attention set encoder, full-catalog utility prediction."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2';os.environ['OMP_NUM_THREADS']='2'
-import sys,time,argparse
+import time,argparse
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'v19_work'))
 from common import *
 from scipy.special import softmax
 from scipy.sparse import csr_matrix
@@ -74,8 +73,10 @@ def fit(X,Q,Z,mass,A,B,seed,mode,epochs):
    tr,_,_=forward(X);emb.append((norm(tr),norm(q)))
  return np.mean(pred,0)*np.average(Z.sum(1),weights=mass),emb[-1]
  # P0 is immutable initial semantic embedding (assigned below).
-def run(k,epochs=40):
- X,Q,Z,mass,A,B,exact,cnt,rev=data(src[k],queries[k]);out={}
+def run(k,epochs=36,training_ids=None,query_ids=None):
+ training_ids=src[k] if training_ids is None else training_ids
+ query_ids=queries[k] if query_ids is None else query_ids
+ X,Q,Z,mass,A,B,exact,cnt,rev=data(training_ids,query_ids);out={}
  scores=[];retr=[]
  for seed,mode in [(2020,0),(2021,1)]:
   st=time.time();p,(L,R)=fit(X,Q,Z,mass,A,B,seed,mode,epochs)
@@ -88,7 +89,7 @@ def run(k,epochs=40):
   print(k,seed,round(time.time()-st,1),flush=True)
  p=np.mean(scores,axis=0);r=np.mean(retr,axis=0);mix=.5*p+.5*r
  for name,a in [('gnn',p),('retr',r),('mix',mix),('post',(exact+35*mix)/(cnt[:,None]+35)),('gnnpost',(exact+35*p)/(cnt[:,None]+35))]:out[name]=scale(a)[rev]
- np.savez(OUT/f'{k}.npz',ids=queries[k],**out)
+ np.savez(OUT/f'gnn_{k}.npz',ids=query_ids,**out)
 if __name__=='__main__':
- a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=KEYS);a.add_argument('--epochs',type=int,default=40);c=a.parse_args()
+ a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=KEYS);a.add_argument('--epochs',type=int,default=36);c=a.parse_args()
  for k in c.keys:run(k,c.epochs)
