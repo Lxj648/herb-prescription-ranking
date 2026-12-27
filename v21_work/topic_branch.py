@@ -15,7 +15,7 @@ def run(k,training_ids=None,query_ids=None):
  rng=np.random.default_rng(202012)
  hist=defaultdict(set)
  for u in tr:hist[f[u]].add(y[u])
- pats=list(hist);qs=list(dict.fromkeys(f[u] for u in ids));qmap={p:i for i,p in enumerate(qs)};pmap={p:i for i,p in enumerate(pats)}
+ pats=list(hist);qs=list(dict.fromkeys(f[u] for u in ids));qmap={p:i for i,p in enumerate(qs)}
  cases=[(i,r) for i,p in enumerate(pats) for r in sorted(hist[p])]
  cnt=Counter(r for i,r in cases);w=np.array([cnt[r]**-.4 for i,r in cases],np.float32)
  inv=np.array([i for i,r in cases]);X=hot(pats,S);Q=hot(qs,S);Y=hot([r for i,r in cases],H);Y*=2/(5+Y.sum(1,keepdims=True)); total=Y.sum(1)
@@ -49,7 +49,7 @@ def run(k,training_ids=None,query_ids=None):
  P=[r(X0.shape[1],d),r(d,K),r(d,H)*.1,np.zeros(K,np.float32),np.log(prior+1e-6).astype(np.float32)]
  m=[np.zeros_like(p) for p in P];v=[np.zeros_like(p) for p in P]
  ptopic=(t*mass[:,None]).sum(0);ptopic/=ptopic.sum()
- w0=mass**.75;w0/=w0.mean();step=0;ps=[];ts=[]
+ w0=mass**.75;w0/=w0.mean();step=0;ps=[]
  for ep in range(45):
   for ix in np.array_split(rng.permutation(len(X0)),max(1,len(X0)//192)):
    A,B,C,b,c=P;x=X0[ix];h=np.tanh(x@A);d0=(rng.random(h.shape)>.15).astype(np.float32)/.85;h0=h*d0
@@ -65,14 +65,10 @@ def run(k,training_ids=None,query_ids=None):
     m[j]=.9*m[j]+.1*g0;v[j]=.999*v[j]+.001*g0*g0;P[j]-=.003*(m[j]/(1-.9**step))/(np.sqrt(v[j]/(1-.999**step))+1e-7)
   if ep in [24,34,44]:
    h=np.tanh(Q0@P[0]);q=softmax(h@P[1]+P[3]+np.log(ptopic+1e-6),axis=1);p=softmax(h@P[2]+P[4],axis=1)
-   ps.append(.45*(q@V)+.55*p);ts.append(q@V)
- p=np.mean(ps,0)*np.average(z.sum(1),weights=mass);t=np.mean(ts,0)*np.average(z.sum(1),weights=mass)
- exact=np.zeros_like(p);n=np.zeros(len(qs),np.float32)
- for i,q in enumerate(qs):
-  if q in pmap:n[i]=mass[pmap[q]];exact[i]=z[pmap[q]]*n[i]
- rev=np.array([qmap[f[u]] for u in ids]);res={}
- for n0,a in [('topic',t),('topicmix',p),('topicpost',(exact+35*p)/(n[:,None]+35))]:res[n0]=normmax(a)[rev]
- np.savez(OUT/f'topic_{k}.npz',ids=ids,**res);print(k,'done',flush=True)
+   ps.append(.45*(q@V)+.55*p)
+ p=np.mean(ps,0)*np.average(z.sum(1),weights=mass)
+ rev=np.array([qmap[f[u]] for u in ids])
+ np.savez(OUT/f'topic_{k}.npz',ids=ids,topicmix=normmax(p)[rev]);print(k,'done',flush=True)
 if __name__=='__main__':
  ap=argparse.ArgumentParser();ap.add_argument('--keys',nargs='+',default=KEYS);a=ap.parse_args()
  for k in a.keys:run(k)

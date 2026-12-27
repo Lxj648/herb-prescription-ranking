@@ -31,3 +31,10 @@ if special.is_file():
  spl=json.load(open(special));src.update(matched=spl['train'],reserved7=spl['train']);queries.update(matched=spl['holdout'],reserved7=spl['reserved_unused'])
 KEYS=['grouped','block','audit','forward','calibration','matched','reserved7','test']
 KEYS=[k for k in KEYS if k in src]
+
+
+def training_partitions():
+    """Combine cached-validation splits with the optional family stress splits."""
+    path = Path(__file__).with_name('splits.json')
+    family = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+    return {**family, **{key: {'train': src[key], 'valid': queries[key]} for key in KEYS}}

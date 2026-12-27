@@ -2,7 +2,7 @@
 from robust import *
 def runp(k,tr,ids):
  p,q,X,Q,Y,Z,inv,w,rev=extract(tr,ids)
- pm={x:i for i,x in enumerate(p)};nq=np.bincount(rev,minlength=len(q)).astype(np.float32)
+ nq=np.bincount(rev,minlength=len(q)).astype(np.float32)
  c=Counter(f[u] for u in tr);tc=np.array([c[x] for x in p],np.float32)
  # Estimate target density ratio at exact syndrome and semantic neighbourhood level.
  Xi=norm(X);Qi=norm(Q);K=Xi@Xi.T;L=Qi@Xi.T
@@ -26,7 +26,4 @@ def runp(k,tr,ids):
   out['prop'+str(power)]=scaled(.55*gp+.45*est)[rev]
  np.savez(OUT/f'prop_{k}.npz',ids=ids,**out);print(k,flush=True)
 if __name__=='__main__':
- spl=json.load(open(OUT/'splits.json'));a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=list(spl)+KEYS);args=a.parse_args()
- for k in args.keys:
-  if k in spl:runp(k,spl[k]['train'],spl[k]['valid'])
-  else:runp(k,src[k],queries[k])
+ run_selected(runp)

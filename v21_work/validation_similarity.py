@@ -1,4 +1,4 @@
-"""Compute similarity strata for existing cached V10 validation predictions."""
+"""Measure each validation prescription's nearest training prescription."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2'
 from pathlib import Path

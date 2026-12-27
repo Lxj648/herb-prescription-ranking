@@ -14,7 +14,7 @@ def runbag(k,tr,ids):
  XI=norm(X);QI=norm(Q);XS=norm(X@BGE);QS=norm(Q@BGE)
  K=.65*(XI@XI.T)+.23*(XI@XI.T)**3+.12*(XS@XS.T)
  L=.65*(QI@XI.T)+.23*(QI@XI.T)**3+.12*(QS@XS.T)
- raw=[];pred=[]
+ pred=[]
  def fit(ww):
   mass=np.bincount(inv,weights=ww,minlength=len(p)).astype(np.float32)
   sums=np.zeros((len(p),H),np.float32);np.add.at(sums,inv,Z*ww[:,None]);prior=sums.sum(0)/mass.sum()
@@ -33,11 +33,8 @@ def runbag(k,tr,ids):
   pred.append(fit(ww))
  m=np.mean(pred,0);s=np.std(pred,0)
  # Penalize prediction dominated by one or two families, with a capped uncertainty adjustment.
- out={'bag':m,'stable':np.maximum(m-.35*s,0),'bagmix':.5*raw+.5*m,'rawbag':raw}
+ out={'stable':np.maximum(m-.35*s,0),'bagmix':.5*raw+.5*m}
  np.savez(OUT/f'bag_{k}.npz',ids=ids,**{n:scaled(a)[rev] for n,a in out.items()})
  print(k,round(time.time()-st,1),flush=True)
 if __name__=='__main__':
- spl=json.load(open(OUT/'splits.json'));a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=list(spl)+KEYS);args=a.parse_args()
- for k in args.keys:
-  if k in spl:runbag(k,spl[k]['train'],spl[k]['valid'])
-  else:runbag(k,src[k],queries[k])
+ run_selected(runbag)

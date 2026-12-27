@@ -1,7 +1,7 @@
 """Latent prescription-family prior shift: symptom-only target EM, hierarchical expected F1."""
 import os
 os.environ['OPENBLAS_NUM_THREADS']='2';os.environ['OMP_NUM_THREADS']='2'
-import time,argparse,json
+import time,argparse
 from pathlib import Path
 from common import *
 from collections import Counter
@@ -56,16 +56,14 @@ def run(k,tr,ids):
   if s in pmap:
    j=pmap[s];p0[i]=(R[j]+35*p0[i])/(mass[j]+35)
  # Unlabeled target composition estimates, shrunk to training prior.
- freq=np.bincount(rev,minlength=len(q)).astype(np.float32);post={}
- for lam in [.5,2.0]:
-  pr=pi.copy()
-  for it in range(45):
-   pp=p0*(pr/pi)[None,:];pp/=pp.sum(1,keepdims=True)
-   pr=(freq@pp+lam*freq.sum()*pi)/((1+lam)*freq.sum())
-  pp=p0*(pr/pi)[None,:];pp/=pp.sum(1,keepdims=True);post[lam]=pp
+ freq=np.bincount(rev,minlength=len(q)).astype(np.float32);lam=.5;pr=pi.copy()
+ for it in range(45):
+  pp=p0*(pr/pi)[None,:];pp/=pp.sum(1,keepdims=True)
+  pr=(freq@pp+lam*freq.sum()*pi)/((1+lam)*freq.sum())
+ post=p0*(pr/pi)[None,:];post/=post.sum(1,keepdims=True)
  # Each family learns herb utility; shrink symptom-specific estimates to global profile.
  # No group membership supplied at prediction; use marginal latent posterior.
- models={k:np.zeros_like(proxy) for k in ['latent','shift05','shift2']}
+ shift=np.zeros_like(proxy)
  for j in range(U.shape[1]):
   ww=U[:,j]*w;smass=np.bincount(inv,weights=ww,minlength=len(p)).astype(np.float32)
   ss=np.zeros_like(sums);np.add.at(ss,inv,Z*ww[:,None]);gprior=(ss.sum(0)+20*prior)/(smass.sum()+20)
@@ -73,10 +71,11 @@ def run(k,tr,ids):
   b=gprior*np.exp(Q@np.log((profile+1e-6)/(gprior+1e-6))/Q.sum(1,keepdims=True)**.65)
   b[Q.sum(1)==1]=(Q@profile)[Q.sum(1)==1]
   z=(ker@ss+15*b)/(ker@smass[:,None]+15)
-  models['latent']+=p0[:,j,None]*z;models['shift05']+=post[.5][:,j,None]*z;models['shift2']+=post[2.0][:,j,None]*z
+  shift+=post[:,j,None]*z
  # The absolute shift correction is anchored to strong full-catalog empirical estimate.
- out={'proxy':proxy,'latent':models['latent'],'shift05':models['shift05'],'shift2':models['shift2'],
-      'mix':.6*proxy+.4*models['shift05'],'delta':np.maximum(proxy+1.5*(models['shift05']-models['latent']),0)}
+ out={'mix':.6*proxy+.4*shift}
+ if k.startswith('family'):
+  out['proxy']=proxy
  # Add a family-robust cap on high-density label directions: reduce exact duplicate family's influence.
  # Importance of low-density prototype assignments is averaged rather than taking one hard family.
  entropy=-np.sum(U*np.log(U+1e-9),axis=1);w2=w*(.5+.5*entropy/np.log(U.shape[1]))
@@ -88,9 +87,17 @@ def run(k,tr,ids):
  rob=(ker@ss+20*bx)/(ker@mass2[:,None]+20)
  out['robust']=.5*rob+.5*gp
  np.savez(OUT/f'{k}.npz',ids=ids,**{n:scaled(v)[rev] for n,v in out.items()})
- print(k,'seconds',round(time.time()-start,1),'target mix shift',round(float(np.abs((freq@post[.5])/freq.sum()-pi).sum()),3),flush=True)
+ print(k,'seconds',round(time.time()-start,1),'target mix shift',round(float(np.abs((freq@post)/freq.sum()-pi).sum()),3),flush=True)
+
+
+def run_selected(fn):
+ splits=training_partitions()
+ parser=argparse.ArgumentParser()
+ parser.add_argument('--keys',nargs='+',choices=list(splits),default=list(splits))
+ args=parser.parse_args()
+ for key in args.keys:
+  fn(key,splits[key]['train'],splits[key]['valid'])
+
+
 if __name__=='__main__':
- spl=json.load(open(OUT/'splits.json'));a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=list(spl)+KEYS);args=a.parse_args()
- for k in args.keys:
-  if k in spl:run(k,spl[k]['train'],spl[k]['valid'])
-  else:run(k,src[k],queries[k])
+ run_selected(run)

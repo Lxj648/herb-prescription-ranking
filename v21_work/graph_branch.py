@@ -16,17 +16,14 @@ def sparse(a,top=32):
 def data(tr,ids):
  hist=defaultdict(set)
  for u in tr: hist[f[u]].add(y[u])
- p=list(hist);q=list(dict.fromkeys(f[u] for u in ids));pm={t:i for i,t in enumerate(p)};qm={t:i for i,t in enumerate(q)}
+ p=list(hist);q=list(dict.fromkeys(f[u] for u in ids));qm={t:i for i,t in enumerate(q)}
  cases=[(i,r) for i,t in enumerate(p) for r in sorted(hist[t])]
  freq=Counter(r for i,r in cases);w=np.array([freq[r]**-.4 for i,r in cases],np.float32); inv=np.array([i for i,r in cases])
  Y=hot([r for i,r in cases],H);z=Y*2/(5+Y.sum(1,keepdims=True));X=hot(p,S);Q=hot(q,S)
  mass=np.bincount(inv,weights=w,minlength=len(p)).astype(np.float32);sums=np.zeros((len(p),H),np.float32);np.add.at(sums,inv,z*w[:,None])
  a=norm(X[inv]);b=norm(Y);ss=a.T@(a*w[:,None]);hh=b.T@(b*w[:,None]);sh=a.T@(b*w[:,None]);np.fill_diagonal(ss,0);np.fill_diagonal(hh,0)
  A=sparse(np.block([[ss,np.zeros_like(sh)],[np.zeros_like(sh.T),hh]]));B=sparse(np.block([[np.zeros_like(ss),sh],[sh.T,np.zeros_like(hh)]]))
- exact=np.zeros((len(q),H),np.float32);cnt=np.zeros(len(q),np.float32)
- for i,t in enumerate(q):
-  if t in pm: exact[i]=sums[pm[t]];cnt[i]=mass[pm[t]]
- return X,Q,sums/mass[:,None],mass,A,B,exact,cnt,np.array([qm[f[u]] for u in ids])
+ return X,Q,sums/mass[:,None],mass,A,B,np.array([qm[f[u]] for u in ids])
 def fit(X,Q,Z,mass,A,B,seed,mode,epochs):
  rng=np.random.default_rng(seed);d=48;heads=3
  raw=np.concatenate([np.load(DATA/'features/symptom_bge.npz')['vectors'],np.load(DATA/'features/herb_bge.npz')['vectors']]).astype(np.float32)
@@ -76,7 +73,7 @@ def fit(X,Q,Z,mass,A,B,seed,mode,epochs):
 def run(k,epochs=36,training_ids=None,query_ids=None):
  training_ids=src[k] if training_ids is None else training_ids
  query_ids=queries[k] if query_ids is None else query_ids
- X,Q,Z,mass,A,B,exact,cnt,rev=data(training_ids,query_ids);out={}
+ X,Q,Z,mass,A,B,rev=data(training_ids,query_ids)
  scores=[];retr=[]
  for seed,mode in [(2020,0),(2021,1)]:
   st=time.time();p,(L,R)=fit(X,Q,Z,mass,A,B,seed,mode,epochs)
@@ -88,8 +85,7 @@ def run(k,epochs=36,training_ids=None,query_ids=None):
   scores.append(p);retr.append(rr)
   print(k,seed,round(time.time()-st,1),flush=True)
  p=np.mean(scores,axis=0);r=np.mean(retr,axis=0);mix=.5*p+.5*r
- for name,a in [('gnn',p),('retr',r),('mix',mix),('post',(exact+35*mix)/(cnt[:,None]+35)),('gnnpost',(exact+35*p)/(cnt[:,None]+35))]:out[name]=scale(a)[rev]
- np.savez(OUT/f'gnn_{k}.npz',ids=query_ids,**out)
+ np.savez(OUT/f'gnn_{k}.npz',ids=query_ids,mix=scale(mix)[rev])
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--keys',nargs='+',default=KEYS);a.add_argument('--epochs',type=int,default=36);c=a.parse_args()
  for k in c.keys:run(k,c.epochs)
