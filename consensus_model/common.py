@@ -1,4 +1,4 @@
-"""Shared course data, feature helpers, and validation splits for V21."""
+"""Shared course data, feature helpers, and validation splits."""
 import os,csv,json
 from pathlib import Path
 from collections import defaultdict

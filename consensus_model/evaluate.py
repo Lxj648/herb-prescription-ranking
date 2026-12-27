@@ -1,4 +1,4 @@
-"""Evaluate the fixed V21 branches and the final consensus on validation folds."""
+"""Evaluate the fixed branches and final consensus on validation folds."""
 
 import argparse
 import json

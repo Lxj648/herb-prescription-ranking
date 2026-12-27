@@ -1,4 +1,4 @@
-"""Train the graph and topic branches for the selected V21 folds."""
+"""Train graph and topic branches for the selected folds."""
 import argparse
 
 import graph_branch

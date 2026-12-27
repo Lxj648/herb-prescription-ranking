@@ -1,4 +1,4 @@
-"""Export the final Top-5 submission from trained V21 scores and the frozen anchor."""
+"""Export the final Top-5 submission from trained scores and the frozen anchor."""
 
 import argparse
 import csv
@@ -11,7 +11,7 @@ from evaluate import predict
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('submission_v21_consensus.csv'))
+    parser.add_argument('--output', type=Path, default=Path('submission_consensus.csv'))
     args = parser.parse_args()
     anchor, predictions = predict('test')
     with args.output.open('x', encoding='utf-8-sig', newline='') as handle:
